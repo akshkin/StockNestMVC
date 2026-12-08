@@ -50,9 +50,16 @@ public class ItemRepository : IItemRepository
         await _context.SaveChangesAsync();
     }
 
-    public async Task<IEnumerable<Item>> DeleteItem(List<int> itemIds)
+    public async Task<IEnumerable<Item>> DeleteItem(int categoryId, List<int> itemIds)
     {
-        var selectedItems = await _context.Items.Where(i => itemIds.Contains(i.ItemId)).ToListAsync();
+        //var selectedItems = await _context.Items.Where(i => itemIds.Contains(i.ItemId)).ToListAsync();
+
+        //_context.Items.RemoveRange(selectedItems);
+        //await _context.SaveChangesAsync();
+        //return selectedItems;
+        var selectedItems = await _context.Items
+             .Where(i => i.CategoryId == categoryId && itemIds.Contains(i.ItemId))
+             .ToListAsync();
 
         _context.Items.RemoveRange(selectedItems);
         await _context.SaveChangesAsync();

@@ -29,7 +29,12 @@ public class ItemService : IItemService
     public async Task<ItemDto> CreateItem(int groupId, int categoryId, ClaimsPrincipal claimsPrincipal, CreateItemDto createItemDto)
     {
         var (user, membership) = await _userGroupService.ValidateMutationOperations(claimsPrincipal, groupId);
-    
+
+        var category = await _categoryRepo.GetCategoryById(groupId, categoryId);
+
+        if (category == null)
+            throw new NotFoundException("Category not found");
+
         var duplicateItem = await _itemRepo.GetDuplicateItem(categoryId, createItemDto.Name, null);
 
         if (duplicateItem != null) 
@@ -51,8 +56,6 @@ public class ItemService : IItemService
             CategoryId = categoryId,
             CreatedBy = user.Id
         };
-
-        var category = await _categoryRepo.GetCategoryById(groupId, categoryId);
 
         string message = $"{user.FullName} created a new item in category {category.Name}";
 
@@ -159,7 +162,7 @@ public class ItemService : IItemService
         if (category == null) 
             throw new NotFoundException("Category not found");
 
-        var items = await _itemRepo.DeleteItem(itemIds);
+        var items = await _itemRepo.DeleteItem(category.CategoryId, itemIds);
 
         var itemNames = string.Join(",", items.Select(i => i.Name));
 
