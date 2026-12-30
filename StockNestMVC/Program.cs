@@ -1,8 +1,10 @@
+using Google.GenAI;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.AI;
 using Microsoft.IdentityModel.Tokens;
 using StockNestMVC.Data;
 using StockNestMVC.Exceptions;
@@ -12,6 +14,7 @@ using StockNestMVC.Repositories;
 using StockNestMVC.Services;
 using System.Security.Claims;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -88,6 +91,21 @@ builder.Services.AddAuthentication(options =>
 builder.Services.Configure<MySupabaseOptions>(
     builder.Configuration.GetSection("Supabase"));
 
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.AddPolicy("ai", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 1,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+});
+
 
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IAccountService, AccountService>();
@@ -122,6 +140,11 @@ builder.Services.AddCors(options =>
               .AllowCredentials();  // needed if using cookies
     });
 });
+
+builder.Services.AddChatClient(_ =>
+        new Client(apiKey: builder.Configuration["AI:ApiKey"])
+            .AsIChatClient("gemini-3.8-flash"))
+    .UseFunctionInvocation();
 
 // Only override port binding in production
 if (!builder.Environment.IsDevelopment())
@@ -176,6 +199,7 @@ app.UseRouting();
 app.UseCors("AllowFrontend");
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapStaticAssets();
 

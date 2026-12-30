@@ -88,6 +88,27 @@
     "ReturnTypes": []
   },
   {
+    "ContainingType": "StockNestMVC.Controllers.AiController",
+    "Method": "ProposeItem",
+    "RelativePath": "api/Ai/group/{groupId}/propose-item",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "groupId",
+        "Type": "System.Int32",
+        "IsRequired": true
+      },
+      {
+        "Name": "request",
+        "Type": "StockNestMVC.DTOs.Ai.AiProposeRequestDto",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
     "ContainingType": "StockNestMVC.Controllers.CategoriesController",
     "Method": "GetAllCategoriesInGroup",
     "RelativePath": "api/Categories/group/{groupId}",
